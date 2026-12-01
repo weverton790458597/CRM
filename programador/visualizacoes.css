@@ -1,0 +1,97 @@
+/* visualizacoes.css — pílulas laterais da ilha + painel de visualizações (carregar depois do modern.css) */
+
+/* ===== Pílulas ao lado da ilha ===== */
+.vz-slot{position:fixed;top:10px;height:34px;z-index:9995;transition:transform .55s var(--ease),opacity .3s}
+.vz-slot-esq{right:calc(50% + 74px + 10px)}
+.vz-slot-dir{left:calc(50% + 74px + 10px)}
+/* ilha em modo "nota" fica mais larga: afasta as pílulas */
+#island.note ~ .vz-slot-esq{transform:translateX(calc(-1 * (min(46vw,230px) - 74px)))}
+#island.note ~ .vz-slot-dir{transform:translateX(calc(min(46vw,230px) - 74px))}
+/* ilha aberta cobre tudo: pílulas somem */
+#island.open ~ .vz-slot{opacity:0;pointer-events:none}
+
+.vz-pill{display:flex;align-items:center;gap:10px;height:34px;padding:0 6px 0 14px;border-radius:22px;border:1px solid rgba(255,255,255,.1);background:#000;color:#fff;font:600 12px/1 Inter,sans-serif;cursor:pointer;white-space:nowrap;box-shadow:0 10px 30px -8px rgba(0,0,0,.8),0 0 0 1px rgba(99,102,241,.2);transition:transform .3s var(--ease),box-shadow .3s,border-color .3s}
+.vz-pill:hover{transform:translateY(-1px);border-color:rgba(129,140,248,.55);box-shadow:0 10px 30px -8px #000,0 0 22px -4px rgba(99,102,241,.6)}
+.vz-pill:active{transform:scale(.97)}
+.vz-pill:focus-visible{outline:2px solid var(--accent-cyan);outline-offset:2px}
+.vz-label{font:700 10.5px "JetBrains Mono",monospace;letter-spacing:.1em;text-transform:uppercase;color:#a5b4fc}
+.vz-nets{display:flex;gap:10px}
+.vz-net{display:inline-flex;align-items:baseline;gap:4px}
+.vz-net b{font:700 9px "JetBrains Mono",monospace;letter-spacing:.06em}
+.vz-net i{font-style:normal;font-weight:600;font-size:12px;color:#eef0fb}
+.vz-net.vz-youtube b{color:var(--yt)}
+.vz-net.vz-instagram b{background:var(--ig-grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.vz-net.vz-tiktok b{color:var(--tk-cyan);text-shadow:1px 0 var(--tk-pink)}
+.vz-total{margin-left:2px;padding:6px 10px;border-radius:16px;background:rgba(99,102,241,.2);color:#c7d2fe;font:700 12px "JetBrains Mono",monospace}
+
+@media(max-width:1180px){.vz-nets{display:none}}
+@media(max-width:560px){
+  .vz-slot{top:50px;height:30px}
+  .vz-slot-esq{right:calc(50% + 5px)}.vz-slot-dir{left:calc(50% + 5px)}
+  #island.note ~ .vz-slot-esq,#island.note ~ .vz-slot-dir{transform:none}
+  .vz-pill{height:30px}
+  body{padding-top:92px!important}
+}
+
+/* ===== Painel expandido ===== */
+#vz-ov{position:fixed;inset:0;z-index:10002;display:none;align-items:center;justify-content:center;background:rgba(3,4,12,.65);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#vz-ov.on{display:flex}
+#vz-box{width:min(1040px,94vw);height:min(720px,90vh);display:flex;flex-direction:column;background:rgba(12,15,34,.97);border:1px solid var(--glass-b);border-radius:22px;overflow:hidden;animation:pop .45s var(--ease);box-shadow:0 40px 100px -20px #000}
+#vz-head{display:flex;align-items:center;gap:14px;padding:16px 20px;border-bottom:1px solid var(--glass-b);flex-wrap:wrap}
+#vz-head>div:first-child{margin-right:auto}
+#vz-titulo{margin:0;font:700 20px "Space Grotesk",sans-serif;color:#fff}
+#vz-quando{font:500 11px "JetBrains Mono",monospace;color:var(--text-low)}
+#vz-tabs{display:flex;gap:4px;padding:3px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--glass-b)}
+#vz-tabs button{border:0;background:none;color:var(--text-mid);font:600 12.5px Inter,sans-serif;padding:7px 14px;border-radius:9px;cursor:pointer;transition:background .2s,color .2s}
+#vz-tabs button.on{background:var(--accent-indigo-soft);color:#c7d2fe;box-shadow:inset 0 0 0 1px rgba(129,140,248,.45)}
+#vz-refresh,#vz-x{width:34px;height:34px;border-radius:10px;border:1px solid var(--glass-b);background:rgba(255,255,255,.03);color:#c7d2fe;font-size:17px;cursor:pointer;transition:background .2s}
+#vz-refresh:hover,#vz-x:hover{background:rgba(99,102,241,.2)}
+#vz-refresh.spin{animation:vzspin 1s linear infinite}
+@keyframes vzspin{to{transform:rotate(360deg)}}
+#vz-main{flex:1;overflow:auto;padding:18px 20px 24px}
+
+.vz-resumo{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.vz-stat{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.03);border:1px solid rgba(130,140,255,.14)}
+.vz-stat small{display:block;font:500 11px Inter,sans-serif;color:var(--text-low)}
+.vz-stat b{font:700 26px "Space Grotesk",sans-serif;color:#fff;letter-spacing:-.02em}
+.vz-badge{flex:none;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;font:700 10px "JetBrains Mono",monospace;color:#fff}
+.vz-youtube .vz-badge{background:var(--yt)}
+.vz-instagram .vz-badge{background:var(--ig-grad)}
+.vz-tiktok .vz-badge{background:#000;color:var(--tk-cyan);box-shadow:inset 0 0 0 1px var(--tk-pink)}
+.vz-nota{margin:12px 2px 14px;font-size:12px;color:var(--text-low)}
+
+.vz-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px;align-items:start}
+.vz-canal{padding:14px;border-radius:18px;background:linear-gradient(160deg,rgba(24,28,62,.94),rgba(14,17,38,.94));border:1px solid var(--glass-b)}
+.vz-canal header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.vz-canal h4{margin:0;font:700 15px "Space Grotesk",sans-serif;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vz-canal-total{padding:4px 10px;border-radius:999px;background:var(--accent-cyan-soft);color:var(--accent-cyan);border:1px solid rgba(34,211,238,.25);font:700 12px "JetBrains Mono",monospace}
+.vz-rede-wrap{border-radius:12px;margin-top:6px;border:1px solid transparent;transition:background .2s,border-color .2s}
+.vz-rede-wrap.aberto{background:rgba(255,255,255,.03);border-color:rgba(130,140,255,.18)}
+.vz-rede{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:0;background:none;color:var(--text-mid);font:500 13px Inter,sans-serif;cursor:pointer;text-align:left;border-radius:12px}
+.vz-rede:hover{background:rgba(99,102,241,.1)}
+.vz-rede .vz-badge{width:26px;height:26px;font-size:9px}
+.vz-rede-nome{flex:1}
+.vz-rede-val b{font:700 15px "Space Grotesk",sans-serif;color:#fff}
+.vz-rede-val em{font-size:11.5px;color:var(--text-low)}
+.vz-rede.err .vz-rede-val em{color:var(--accent-danger)}
+.vz-rede.off{cursor:default;opacity:.55}.vz-rede.off:hover{background:none}.vz-rede.off .vz-chev{visibility:hidden}
+.vz-chev{color:var(--text-low);transition:transform .25s var(--ease)}
+.vz-rede-wrap.aberto .vz-chev{transform:rotate(90deg)}
+.vz-videos{list-style:none;margin:0;padding:2px 8px 8px}
+.vz-videos li+li{border-top:1px solid rgba(130,140,255,.1)}
+.vz-videos a{display:flex;align-items:center;gap:10px;padding:8px 2px;color:inherit;text-decoration:none}
+.vz-videos a[href]:hover .vz-v-tit{color:#fff}
+.vz-v-tit{flex:1;min-width:0;font-size:12.5px;color:var(--text-mid);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vz-v-tit small{display:block;font-size:10.5px;color:var(--text-low);margin-top:1px}
+.vz-v-views{flex:none;font:700 12.5px "JetBrains Mono",monospace;color:var(--accent-cyan)}
+.vz-vazio-mini{padding:6px 12px 10px;font-size:12px;color:var(--text-low)}
+.vz-skel{display:inline-block;width:42px;height:14px;border-radius:6px;background:linear-gradient(90deg,rgba(255,255,255,.05),rgba(255,255,255,.14),rgba(255,255,255,.05));background-size:200% 100%;animation:vzsh 1.2s infinite}
+@keyframes vzsh{to{background-position:-200% 0}}
+.vz-aviso{padding:22px;border-radius:16px;border:1px dashed rgba(130,140,255,.3);color:var(--text-mid);font-size:13.5px;line-height:1.6}
+.vz-aviso.err{border-color:rgba(251,113,133,.5);color:#fecdd3}
+@media(max-width:640px){.vz-resumo{grid-template-columns:1fr}#vz-box{height:94vh}}
+
+/* ===== Seletor "Dono" dentro do card do canal ===== */
+.grupo-select{display:flex;align-items:center;gap:8px;margin:8px 0 2px}
+.grupo-label{font:600 10px "JetBrains Mono",monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--text-low)}
+.grupo-sel{flex:1;min-width:0;padding:5px 8px;background:var(--bg-input);color:var(--text-mid);border:1px solid var(--border-hair);font:500 12px Inter,sans-serif}
