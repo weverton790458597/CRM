@@ -2,8 +2,8 @@
  * Evrix Social — Cliente Supabase compartilhado (Auth)
  * Carregar DEPOIS do script https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2
  */
-const EVRIX_SUPABASE_URL = 'https://abdliioyzkylccfylils.supabase.co';
-const EVRIX_SUPABASE_KEY = 'sb_publishable_g6l6_QmwE4Tj85_KF_XHfQ_I4gFlY_n';
+const EVRIX_SUPABASE_URL = 'https://shqynpdnbgpxcxflufqq.supabase.co';
+const EVRIX_SUPABASE_KEY = 'sb_publishable__EEWbxz15F1iCFognl72-g_ikd4hhmT';
 
 window.supabaseClient = supabase.createClient(EVRIX_SUPABASE_URL, EVRIX_SUPABASE_KEY, {
     auth: {
