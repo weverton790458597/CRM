@@ -681,7 +681,7 @@ async function salvarNovoCanal(){
   }
 }
 
-async function uploadVideo(canalId,file){const{url,key,admin}=getCreds();if(!url||!key||!admin)throw new Error("Credenciais do Supabase ausentes");const fd=new FormData();fd.append("file",file);fd.append("canal_id",canalId);const res=await fetch(`${url.replace(/\/$/,"")}/functions/v1/upload-video`,{method:"POST",headers:{"apikey":key,"Authorization":`Bearer ${key}`,"x-admin-secret":admin},body:fd});if(!res.ok){const errJson=await res.json().catch(()=>({}));throw new Error(errJson.error||`Upload HTTP ${res.status}`);}const out=await res.json();if(!out.ok)throw new Error(out.error||"Falha no upload");return out.url;}
+async function uploadVideo(canalId,file){const{url,key,admin}=getCreds();if(!url||!key||!admin)throw new Error("Credenciais do Supabase ausentes");const base=url.replace(/\/$/,"");const ct=file.type||"video/mp4";const res=await fetch(`${base}/functions/v1/upload-video`,{method:"POST",headers:{"Content-Type":"application/json","apikey":key,"Authorization":`Bearer ${key}`,"x-admin-secret":admin},body:JSON.stringify({canal_id:canalId,file_name:file.name||"video.mp4",content_type:ct})});const out=await res.json().catch(()=>({}));if(!res.ok||!out.ok)throw new Error(out.error||`Upload HTTP ${res.status}`);const put=await fetch(out.upload_url,{method:"PUT",headers:{"Content-Type":ct},body:file});if(!put.ok){const t=(await put.text().catch(()=>"")).slice(0,200);throw new Error(`Envio ao R2 falhou: ${put.status} ${t}`);}return out.url;}
 
 async function distribuirVideosCanais(videos){
   let distribuidos=0;
