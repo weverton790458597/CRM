@@ -25,6 +25,24 @@ function quando(canal,k){
   return `${x.getFullYear()}-${p(x.getMonth()+1)}-${p(x.getDate())}T${p(x.getHours())}:${p(x.getMinutes())}`;
 }
 
+const agendados=new Set(), pendentes={};
+function livre(canal,v){
+  if(!horarios().length||!$("igm-inicio").value)return"";
+  for(let k=0;;k++){const q=quando(canal,k);if(!agendados.has(canal+q)&&!fila.some(o=>o!==v&&o.canal===canal&&o.quando===q))return q;}
+}
+function novo(file,canal){
+  const v={id:++seq,canal,file,quando:"",manual:false,json:false,legenda:$("igm-legenda").value,url:null,status:"Na fila",tipo:""};
+  v.quando=livre(canal,v);fila.push(v);enviar(v);
+}
+/* entrega as legendas do JSON ainda não usadas, na ordem dos nomes de arquivo */
+function aplicarPendentes(){
+  Object.entries(pendentes).forEach(([c,l])=>doCanal(c).sort((a,b)=>ordenar(a.file,b.file)).forEach(v=>{if(!v.json&&l.length){v.legenda=l.shift();v.json=true;}}));
+}
+function recalcular(todos){
+  const lista=fila.filter(v=>todos||!v.manual).sort((a,b)=>ordenar(a.file,b.file));
+  lista.forEach(v=>{v.quando="";v.manual=false;});lista.forEach(v=>v.quando=livre(v.canal,v));desenhar();
+}
+
 function adicionar(files){
   if(!CANAIS_DINAMICOS.length)return aviso("Espere os canais carregarem e tente de novo.",true);
   const todos=Array.from(files).sort(ordenar);
@@ -38,10 +56,9 @@ function adicionar(files){
       const base=CANAIS_DINAMICOS.filter(x=>conectado(x.id));
       c=(base.length?base:CANAIS_DINAMICOS).reduce((a,b)=>doCanal(b.id).length<doCanal(a.id).length?b:a);semNome++;
     }
-    const v={id:++seq,canal:c.id,file:f,quando:quando(c.id,doCanal(c.id).length),legenda:$("igm-legenda").value,url:null,status:"Na fila",tipo:""};
-    fila.push(v);enviar(v);
+    novo(f,c.id);
   });
-  desenhar();
+  aplicarPendentes();desenhar();
   aviso(`${videos.length} vídeo(s) distribuído(s).${semNome?` ${semNome} sem nome de canal no arquivo: confira onde caíram.`:""}`,semNome>0);
 }
 
@@ -91,17 +108,19 @@ function desenhar(){
   resumo();
 }
 
-/* JSON: [{"canal":"x","arquivo":"opcional.mp4","legenda":"..."}] */
+/* JSON: [{"canal":"x","legendas":["1º vídeo","2º vídeo"]}] */
 async function importarJson(file){
   try{
-    const d=JSON.parse(await file.text()),usados=new Set();let n=0;
+    const d=JSON.parse(await file.text()),novas={},fora=[];let n=0;
     (Array.isArray(d)?d:[d]).forEach(item=>{
       const c=CANAIS_DINAMICOS.find(c=>[c.id,c.nome].some(k=>norm(k)===norm(item.canal||"")));
-      const t=[item.legenda,item.caption,item.descricao,item.titulos?.instagram,item.titulo?.instagram,item.titulo,item.title].find(x=>typeof x==="string");
-      const v=fila.filter(v=>!usados.has(v)&&(item.arquivo?norm(v.file.name)===norm(item.arquivo):c&&v.canal===c.id)).sort((a,b)=>ordenar(a.file,b.file))[0];
-      if(v&&t!=null){v.legenda=t;usados.add(v);n++;}
+      if(!c)return fora.push(item.canal||"(sem canal)");
+      const l=[].concat(item.legendas??item.titulos??item.legenda??item.titulo??[]).filter(t=>typeof t==="string");
+      (novas[c.id]??=[]).push(...l);n+=l.length;
     });
-    desenhar();aviso(`${n} descrição(ões) importada(s). Importe o JSON depois dos vídeos.`,!n);
+    Object.entries(novas).forEach(([c,l])=>{pendentes[c]=l;doCanal(c).forEach(v=>v.json=false);});
+    aplicarPendentes();desenhar();
+    aviso(`${n} legenda(s) lida(s).${fora.length?` Canais não encontrados: ${fora.join(", ")}.`:""}`,!n||fora.length>0);
   }catch(e){aviso("JSON inválido: "+e.message,true);}
 }
 
@@ -118,7 +137,7 @@ async function disparar(){
       const r=await fetch(`${url.replace(/\/$/,"")}/rest/v1/posts_agendados`,{method:"POST",headers:{"Content-Type":"application/json",apikey:key,Authorization:`Bearer ${key}`,Prefer:"return=minimal"},
         body:JSON.stringify({canal_id:v.canal,video_url:v.url,titulo:{youtube:t,instagram:t,tiktok:t},plataformas:["instagram"],agendado_para:new Date(v.quando).toISOString(),status:"pendente"})});
       if(!r.ok)throw new Error(`HTTP ${r.status}: ${await r.text()}`);
-      fila.splice(fila.indexOf(v),1);ok++;document.querySelector(`.igm-item[data-id="${v.id}"]`)?.remove();resumo();
+      agendados.add(v.canal+v.quando);fila.splice(fila.indexOf(v),1);ok++;document.querySelector(`.igm-item[data-id="${v.id}"]`)?.remove();resumo();
     }catch(e){estado(v,`Erro ao agendar: ${e.message}`,"erro");falhas++;}
   }
   disparando=false;desenhar();aviso(`${ok} agendado(s)${falhas?`, ${falhas} com erro`:""}.`,falhas>0);
@@ -140,14 +159,15 @@ $("igm-atualizar").onclick=async()=>{await testarConexaoSupabase();desenhar();};
 $("igm-reaplicar").onclick=()=>{
   if(!horarios().length)return aviso("Informe os horários no formato 11:00, 18:00.",true);
   if(!confirm("Recalcular data e hora de todos os vídeos? Ajustes manuais serão perdidos."))return;
-  CANAIS_DINAMICOS.forEach(c=>doCanal(c.id).sort((a,b)=>ordenar(a.file,b.file)).forEach((v,k)=>v.quando=quando(c.id,k)));desenhar();
+  recalcular(true);
 };
+["igm-inicio","igm-horas","igm-intervalo"].forEach(i=>$(i).addEventListener("change",()=>recalcular(false)));
 $("igm-preencher").onclick=()=>{const t=$("igm-legenda").value;fila.forEach(v=>{if(!v.legenda.trim())v.legenda=t;});desenhar();};
-$("igm-limpar").onclick=()=>{if(confirm("Remover todos os vídeos desta aba?")){fila.length=0;espera.length=0;desenhar();}};
+$("igm-limpar").onclick=()=>{if(confirm("Remover todos os vídeos desta aba?")){fila.length=0;espera.length=0;Object.keys(pendentes).forEach(k=>delete pendentes[k]);desenhar();}};
 
 const grid=$("igm-grid"), item=e=>fila.find(v=>v.id===Number(e.target.closest(".igm-item")?.dataset.id));
-grid.addEventListener("input",e=>{const v=item(e),k=e.target.dataset.campo;if(v&&k&&k!=="canal"){v[k]=e.target.value;resumo();}});
-grid.addEventListener("change",e=>{const v=item(e);if(v&&e.target.dataset.campo==="canal"){v.canal=e.target.value;v.quando=quando(v.canal,doCanal(v.canal).length-1);enviar(v);desenhar();}});
+grid.addEventListener("input",e=>{const v=item(e),k=e.target.dataset.campo;if(v&&k&&k!=="canal"){v[k]=e.target.value;if(k==="quando")v.manual=true;resumo();}});
+grid.addEventListener("change",e=>{const v=item(e);if(v&&e.target.dataset.campo==="canal"){v.canal=e.target.value;v.manual=false;v.quando=livre(v.canal,v);enviar(v);desenhar();}});
 grid.addEventListener("click",e=>{const v=item(e),a=e.target.dataset.acao;if(!v||!a)return;if(a==="remover"){fila.splice(fila.indexOf(v),1);desenhar();}else enviar(v);});
 
 /* arrastar e soltar: intercepta antes da aba principal */
@@ -157,9 +177,11 @@ grid.addEventListener("click",e=>{const v=item(e),a=e.target.dataset.acao;if(!v|
   if(tipo!=="drop")return;
   const canal=e.target.closest?.(".igm-card")?.dataset.canal;
   if(!canal)return adicionar(e.dataTransfer.files);
-  Array.from(e.dataTransfer.files).sort(ordenar).filter(f=>f.type.startsWith("video/")||/\.(mp4|mov|mkv|avi|webm)$/i.test(f.name)).forEach(f=>{
-    const v={id:++seq,canal,file:f,quando:quando(canal,doCanal(canal).length),legenda:$("igm-legenda").value,url:null,status:"Na fila",tipo:""};fila.push(v);enviar(v);});
-  desenhar();
+  Array.from(e.dataTransfer.files).sort(ordenar).forEach(f=>{
+    if(/\.json$/i.test(f.name))importarJson(f);
+    else if(f.type.startsWith("video/")||/\.(mp4|mov|mkv|avi|webm)$/i.test(f.name))novo(f,canal);
+  });
+  aplicarPendentes();desenhar();
 },true));
 window.addEventListener("beforeunload",e=>{if(fila.length){e.preventDefault();e.returnValue="";}});
 })();
